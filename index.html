@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Jeremy Szkolnik</title>
+  <meta name="description" content="Jeremy Szkolnik, Engineering Management at Arizona State University. Portfolio, projects and resume.">
+  <meta name="theme-color" content="#0e0e0d">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta property="og:image" content="https://jeremyszkolnik.com/assets/logo-black.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<!--SITE-BODY-START-->
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top" aria-label="Home">
+        <img class="brand-logo" id="brand-logo" src="assets/logo.png" alt="JSz logo" width="42" height="42">
+        <span class="brand-name" id="brand-name"></span>
+      </a>
+
+      <nav class="nav" aria-label="Sections">
+        <a href="#positions">Positions</a>
+        <a href="#projects">Projects</a>
+        <a href="#leadership">Leadership</a>
+        <a href="#education">Education</a>
+        <a href="#skills">Skills</a>
+        <a href="#resume">Resume</a>
+        <a href="#contact">Contact</a>
+      </nav>
+
+      <div class="ov-nav" id="overlay-tabs" aria-label="Private views"></div>
+
+      <div class="actions">
+        <button class="btn btn-ghost btn-sm only-overlay" id="portfolio-btn" type="button">Portfolio</button>
+        <button class="btn btn-ghost btn-sm only-unlocked" id="lock-btn" type="button">Lock</button>
+        <div class="code-wrap">
+          <button class="code-btn" id="code-btn" type="button" aria-expanded="false" aria-controls="code-pop">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+            <span>Code</span>
+          </button>
+          <div class="code-pop" id="code-pop" hidden>
+            <form id="code-form" autocomplete="off">
+              <label for="code-input">Enter a code</label>
+              <div class="code-row">
+                <input id="code-input" name="code" type="password" spellcheck="false" autocapitalize="off" autocomplete="off">
+                <button class="btn btn-gold btn-sm" type="submit">Open</button>
+              </div>
+              <p class="code-msg" id="code-msg" role="status" aria-live="polite"></p>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <div id="portfolio">
+      <section class="hero" id="top">
+        <div class="wrap hero-grid">
+          <div id="hero-text" class="hero-text"></div>
+          <figure class="stat" id="hero-stat"></figure>
+        </div>
+      </section>
+
+      <section class="section" id="about">
+        <div class="wrap sec-grid">
+          <h2 class="sec-title">About</h2>
+          <div id="about-body"></div>
+        </div>
+      </section>
+
+      <section class="section" id="positions">
+        <div class="wrap sec-grid">
+          <h2 class="sec-title">Positions</h2>
+          <div id="positions-body"></div>
+        </div>
+      </section>
+
+      <section class="section" id="projects">
+        <div class="wrap sec-grid">
+          <h2 class="sec-title">Projects</h2>
+          <div id="projects-body"></div>
+        </div>
+      </section>
+
+      <section class="section" id="leadership">
+        <div class="wrap sec-grid">
+          <h2 class="sec-title">Leadership</h2>
+          <div id="leadership-body"></div>
+        </div>
+      </section>
+
+      <section class="section" id="education">
+        <div class="wrap sec-grid">
+          <h2 class="sec-title">Education</h2>
+          <div id="education-body"></div>
+        </div>
+      </section>
+
+      <section class="section" id="skills">
+        <div class="wrap sec-grid">
+          <h2 class="sec-title">Skills</h2>
+          <div id="skills-body"></div>
+        </div>
+      </section>
+
+      <section class="section" id="resume">
+        <div class="wrap sec-grid">
+          <h2 class="sec-title">Resume</h2>
+          <div id="resume-body"></div>
+        </div>
+      </section>
+
+      <section class="section" id="contact">
+        <div class="wrap sec-grid">
+          <h2 class="sec-title">Contact</h2>
+          <div id="contact-body"></div>
+        </div>
+      </section>
+    </div>
+
+    <div id="overlay-view" hidden>
+      <div class="wrap" id="overlay-body"></div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span class="footer-brand"><img class="footer-logo" src="assets/logo.png" alt="" width="34" height="34"><span id="footer-text"></span></span>
+      <span class="muted mono small">Tempe, AZ</span>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<!--SITE-BODY-END-->
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
