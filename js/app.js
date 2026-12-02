@@ -466,6 +466,83 @@
     tick();
     liveTimer = setInterval(tick, every);
   }
+  /* ---------- Ratio charts (TradingView's free widgets can't draw A/B ratios) ---------- */
+  var ratioCharts = [];
+  var RANGE_DAYS = { "1D": 7, "5D": 10, "1M": 31, "3M": 93, "6M": 186, "12M": 366, "YTD": 366, "60M": 366, "ALL": 366 };
+  function ratioChart(x, name) {
+    var box = el("div", { class: "ratio-chart", role: "img", "aria-label": name + " ratio chart" },
+      el("p", { class: "ratio-msg muted small", text: "Loading chart…" }));
+    ratioCharts.push({ legs: alpacaLegs(x), box: box, name: name });
+    return box;
+  }
+  function svgEl(tag, attrs) {
+    var n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    return n;
+  }
+  function shortDate(d) {
+    var p = d.split("-");
+    return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+p[1] - 1] + " " + (+p[2]);
+  }
+  // pts: [[YYYY-MM-DD, value], ...] oldest first
+  function drawRatio(c, pts) {
+    if (!pts || pts.length < 2) { c.box.replaceChildren(el("p", { class: "ratio-msg muted small", text: "Not enough price history yet." })); return; }
+    var W = 300, H = 120, vals = pts.map(function (p) { return p[1]; });
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), span = (hi - lo) || hi * 0.01 || 1;
+    var xy = pts.map(function (p, i) { return [i / (pts.length - 1) * W, H - 6 - (p[1] - lo) / span * (H - 12)]; });
+    var line = xy.map(function (q, i) { return (i ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1); }).join(" ");
+    var id = "rg" + Math.random().toString(36).slice(2, 8);
+    var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, preserveAspectRatio: "none", class: "ratio-svg", "aria-hidden": "true" });
+    var defs = svgEl("defs"), grad = svgEl("linearGradient", { id: id, x1: "0", y1: "0", x2: "0", y2: "1" });
+    grad.append(svgEl("stop", { offset: "0", "stop-color": "rgb(196,150,70)", "stop-opacity": "0.22" }),
+      svgEl("stop", { offset: "1", "stop-color": "rgb(196,150,70)", "stop-opacity": "0" }));
+    defs.append(grad);
+    svg.append(defs,
+      svgEl("path", { d: line + " L" + W + " " + H + " L0 " + H + " Z", fill: "url(#" + id + ")", stroke: "none" }),
+      svgEl("path", { d: line, fill: "none", stroke: GOLD, "stroke-width": "1.6", "vector-effect": "non-scaling-stroke", "stroke-linejoin": "round" }));
+    var first = vals[0], last = vals[vals.length - 1], pct = (last - first) / first * 100;
+    c.box.replaceChildren(
+      el("div", { class: "ratio-meta small" },
+        el("span", { class: "muted", text: "High " + fmtNum(hi, true) + " · Low " + fmtNum(lo, true) }),
+        el("span", { class: pct >= 0 ? "is-up" : "is-down", text: (pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(2) + "% over range" })),
+      svg,
+      el("div", { class: "ratio-axis small muted" }, el("span", { text: shortDate(pts[0][0]) }), el("span", { text: shortDate(pts[pts.length - 1][0]) })));
+  }
+  function ratioSeries(legs, closes) {
+    var a = closes[legs[0].key] || [], b = closes[legs[1].key] || [], bm = {};
+    b.forEach(function (p) { bm[p[0]] = p[1]; });
+    return a.filter(function (p) { return bm[p[0]]; }).map(function (p) { return [p[0], p[1] / bm[p[0]]]; });
+  }
+  function loadRatioCharts(o, code) {
+    if (!ratioCharts.length || !window.fetch) return;
+    var stocks = {}, crypto = {};
+    ratioCharts.forEach(function (c) { c.legs.forEach(function (l) { (l.kind === "crypto" ? crypto : stocks)[l.key] = 1; }); });
+    var qs = ["days=" + (RANGE_DAYS[o.chartRange] || 31)];
+    if (Object.keys(stocks).length) qs.push("stocks=" + encodeURIComponent(Object.keys(stocks).join(",")));
+    if (Object.keys(crypto).length) qs.push("crypto=" + encodeURIComponent(Object.keys(crypto).join(",")));
+    var charts = ratioCharts.slice();
+    fetch(o.liveEndpoint.replace(/\/+$/, "") + "/?" + qs.join("&"), { headers: { "X-Site-Code": code || "" } })
+      .then(function (res) { return res.json().then(function (d) { if (!res.ok) throw new Error(d && d.error ? d.error : "error " + res.status); return d; }); })
+      .then(function (d) {
+        if (!d.closes) throw new Error("the price relay needs the newer code (see README)");
+        charts.forEach(function (c) { drawRatio(c, ratioSeries(c.legs, d.closes)); });
+      })
+      .catch(function (err) {
+        charts.forEach(function (c) { c.box.replaceChildren(el("p", { class: "ratio-msg muted small", text: "Chart unavailable: " + (err.message || "couldn't load prices") + "." })); });
+      });
+  }
+  function sampleRatioCharts() {
+    ratioCharts.forEach(function (c, k) {
+      var pts = [], v = 0.4 + k * 0.3, d = new Date(Date.UTC(2026, 10, 3));
+      for (var i = 0; i < 22; i++) {
+        v *= 1 + Math.sin(i / 3 + k) * 0.008 + (k % 2 ? 0.002 : -0.001);
+        pts.push([d.toISOString().slice(0, 10), v]);
+        d.setUTCDate(d.getUTCDate() + (d.getUTCDay() === 5 ? 3 : 1));
+      }
+      drawRatio(c, pts);
+    });
+  }
+
   function stopLive() { if (liveTimer) { clearInterval(liveTimer); liveTimer = null; } }
 
   var GOLD = "rgba(196, 150, 70, 1)";
@@ -482,7 +559,7 @@
       // A ticker can be a ratio of two symbols, e.g. "AMEX:RSP/AMEX:SPY".
       var bundles = (o.bundles && o.bundles.length) ? o.bundles : [{ name: "Watchlist", tickers: o.tickers || [] }];
       var liveOn = !!o.liveEndpoint || PREVIEW;
-      liveCards = [];
+      liveCards = []; ratioCharts = [];
       var tape = [];
       bundles.forEach(function (b) { (b.tickers || []).forEach(function (x) { if (!isPair(x.symbol)) tape.push(x); }); });
       root.append(
@@ -492,7 +569,7 @@
         liveStatusBox(o),
         tape.length ? tv("ticker-tape", {
           symbols: tape.map(function (x) { return { proName: x.symbol, title: x.display || x.label }; }),
-          showSymbolLogo: true, isTransparent: true, displayMode: "adaptive", colorTheme: "dark", locale: "en"
+          showSymbolLogo: true, isTransparent: false, displayMode: "adaptive", colorTheme: "dark", locale: "en"
         }, 46, "Ticker tape") : null);
       bundles.forEach(function (b) {
         var tickers = b.tickers || [];
@@ -507,15 +584,15 @@
                 el("a", { href: tvLink(x.symbol), target: "_blank", rel: "noopener", text: "Open ↗" })),
               x.note ? el("p", { class: "tv-card-note", text: x.note }) : null,
               liveOn ? liveLine(x) : null,
-              tv("mini-symbol-overview", {
+              (liveOn && isPair(x.symbol) && alpacaLegs(x)) ? ratioChart(x, name) : tv("mini-symbol-overview", {
                 symbol: x.symbol, width: "100%", height: "100%", locale: "en", dateRange: o.chartRange || "1M",
-                colorTheme: "dark", isTransparent: true, autosize: true, largeChartUrl: "",
+                colorTheme: "dark", isTransparent: false, autosize: true, largeChartUrl: "",
                 trendLineColor: GOLD, underLineColor: "rgba(196, 150, 70, 0.18)", underLineBottomColor: "rgba(196, 150, 70, 0)"
               }, 210, name));
           }))));
       });
-      if (o.liveEndpoint && !PREVIEW) startLive(o, code);
-      else if (PREVIEW) fillSamples();
+      if (o.liveEndpoint && !PREVIEW) { startLive(o, code); loadRatioCharts(o, code); }
+      else if (PREVIEW) { fillSamples(); sampleRatioCharts(); }
     },
 
     ticktick: function (o, root, code) {
